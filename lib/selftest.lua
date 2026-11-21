@@ -1,12 +1,14 @@
 -- Unit tests of the pure modules (geometry, IDF writer, expressions,
--- materials, the building model). `ccad plugins test` scripts cannot load
--- the plugin's modules, so these run inside the plugin through the
--- energyplus__self_test command; tests/unit_test.lua calls it.
+-- materials, the building model, the simulation output parsers). `ccad
+-- plugins test` scripts cannot load the plugin's modules, so these run
+-- inside the plugin through the energyplus__self_test command;
+-- tests/unit_test.lua calls it.
 local geom = require("lib.geom")
 local idf = require("lib.idf")
 local expr = require("lib.expr")
 local materials = require("lib.materials")
 local building = require("lib.building")
+local results = require("lib.results")
 
 local selftest = {}
 local tests = {}
@@ -437,6 +439,170 @@ test("building: the IDF holds every part, and names stay unique", function()
   ok(text:find("Golden- CO", 1, true), "the place's comma is gone")
   ok(text:find("  20,%s+!%- North Axis {deg}"), "true north as the north axis")
   ok(not text:find("nan") and not text:find("inf,"), "finite numbers")
+end)
+
+---------------------------------------------------------------------------
+-- Simulation outputs (samples from EnergyPlus 26.2.0 runs of casa_simples.ccad with the
+-- Golden, Colorado weather file; the peak tables cut to their first columns)
+---------------------------------------------------------------------------
+local SAMPLE_CSV = [[
+Date/Time,1 SALA IDEAL LOADS:Zone Ideal Loads Supply Air Total Heating Energy [J](RunPeriod),1 SALA IDEAL LOADS:Zone Ideal Loads Supply Air Total Heating Energy [J](Monthly),1 SALA IDEAL LOADS:Zone Ideal Loads Supply Air Total Cooling Energy [J](RunPeriod),1 SALA IDEAL LOADS:Zone Ideal Loads Supply Air Total Cooling Energy [J](Monthly),2 QUARTO IDEAL LOADS:Zone Ideal Loads Supply Air Total Heating Energy [J](RunPeriod),2 QUARTO IDEAL LOADS:Zone Ideal Loads Supply Air Total Heating Energy [J](Monthly),2 QUARTO IDEAL LOADS:Zone Ideal Loads Supply Air Total Cooling Energy [J](RunPeriod),2 QUARTO IDEAL LOADS:Zone Ideal Loads Supply Air Total Cooling Energy [J](Monthly) 
+January,,4367128247.794988,,0.0,,3701760671.609264,,0.0 
+February,,4466900763.246286,,0.0,,3852794765.3302016,,0.0 
+March,,3485610446.6647534,,3040157.88510533,,2929613029.6986246,,793963.391499346 
+April,,2024332755.7886972,,8110480.890250977,,1638765453.8461998,,5276611.766927357 
+May,,1205750291.5510046,,71245576.24108006,,960669300.8980893,,89447561.8353759 
+June,,181187684.48383957,,138761593.1079157,,119597810.92183606,,167551485.755016 
+July,,122618052.33108862,,296857065.54780054,,86514407.48314142,,400484000.77649313 
+August,,47283578.87255053,,303673201.9627535,,28283931.354223095,,374644055.742122 
+September,,476388757.25168633,,114962403.0581902,,353134226.70186716,,152495347.37495288 
+October,,1888907101.9543498,,0.0,,1552822439.9278286,,701199.8017820577 
+November,,3608696378.0058017,,0.0,,3037133913.582205,,0.0 
+December,26690169280.88059,4815365222.935537,936650478.6930965,0.0,22395480139.59822,4134390188.244767,1191394226.444169,0.0 
+]]
+local SAMPLE_TBL = [[
+REPORT:,Sensible Heat Gain Summary
+FOR:,Entire Facility
+Annual Building Sensible Heat Gain Components
+
+,,HVAC Zone Eq & Other Sensible Air Heating [kWh],HVAC Zone Eq & Other Sensible Air Cooling [kWh],HVAC Terminal Unit Sensible Air Heating [kWh],HVAC Terminal Unit Sensible Air Cooling [kWh]
+,1 SALA,7413.869,-242.06,0.000,0.000
+,2 QUARTO,6220.921,-313.10,0.000,0.000
+,Total Facility,13634.791,-555.16,0.000,0.000
+
+
+Peak Cooling Sensible Heat Gain Components
+
+,,Time of Peak {TIMESTAMP},HVAC Zone Eq & Other Sensible Air Heating [W],HVAC Zone Eq & Other Sensible Air Cooling [W],HVAC Terminal Unit Sensible Air Heating [W]
+,1 SALA,13-JUL-18:00,0.00,-1374.10,0.00
+,2 QUARTO,12-JUL-17:19,0.00,-1132.94,0.00
+,Total Facility,12-JUL-18:10,0.00,-2453.12,0.00
+
+
+Peak Heating Sensible Heat Gain Components
+
+,,Time of Peak {TIMESTAMP},HVAC Zone Eq & Other Sensible Air Heating [W],HVAC Zone Eq & Other Sensible Air Cooling [W],HVAC Terminal Unit Sensible Air Heating [W]
+,1 SALA,18-DEC-07:00,4873.56,0.00,0.00
+,2 QUARTO,18-DEC-07:19,4247.02,0.00,0.00
+,Total Facility,18-DEC-07:40,9085.01,0.00,0.00
+
+
+]]
+local SAMPLE_ERR_WARNING = [[
+Program Version,EnergyPlus, Version 26.2.0-4bd7a1f26f, YMD=2026.11.21 19:01,
+   ** Warning ** Weather file location will be used rather than entered (IDF) Location object.
+   **   ~~~   ** ..Location object=SAO PAULO
+   **   ~~~   ** ..Weather File Location=Denver Centennial  Golden   Nr CO USA TMY3 WMO#=724666
+   **   ~~~   ** ..due to location differences, Latitude difference=[63.24] degrees, Longitude difference=[58.58] degrees.
+   **   ~~~   ** ..Time Zone difference=[4.0] hour(s), Elevation difference=[140.66] percent, [1069.00] meters.
+   ************* Testing Individual Branch Integrity
+   ************* All Branches passed integrity testing
+   ************* Testing Individual Supply Air Path Integrity
+   ************* All Supply Air Paths passed integrity testing
+   ************* Testing Individual Return Air Path Integrity
+   ************* All Return Air Paths passed integrity testing
+   ************* No node connection errors were found.
+   ************* Beginning Simulation
+   ************* Simulation Error Summary *************
+   ************* EnergyPlus Warmup Error Summary. During Warmup: 0 Warning; 0 Severe Errors.
+   ************* EnergyPlus Sizing Error Summary. During Sizing: 0 Warning; 0 Severe Errors.
+   ************* EnergyPlus Completed Successfully-- 1 Warning; 0 Severe Errors; Elapsed Time=00hr 00min  2.37sec
+]]
+local SAMPLE_ERR_FATAL = [[
+Program Version,EnergyPlus, Version 26.2.0-4bd7a1f26f, YMD=2026.11.21 19:01,
+   **  Fatal  ** OpenWeatherFile: Unexpected End-of-File on EPW Weather file, while reading header information, looking for header=DESIGN CONDITIONS
+   ...Summary of Errors that led to program termination:
+   ..... Reference severe error count=0
+   ..... Last severe error=
+   ************* Warning:  Node connection errors not checked - most system input has not been read (see previous warning).
+   ************* Fatal error -- final processing.  Program exited before simulations began.  See previous error messages.
+   ************* EnergyPlus Warmup Error Summary. During Warmup: 0 Warning; 0 Severe Errors.
+   ************* EnergyPlus Sizing Error Summary. During Sizing: 0 Warning; 0 Severe Errors.
+   ************* EnergyPlus Terminated--Fatal Error Detected. 0 Warning; 0 Severe Errors; Elapsed Time=00hr 00min  0.09sec
+]]
+
+test("results: the version of energyplus --version", function()
+  local v, short = results.parse_version("EnergyPlus, Version 26.2.0-4bd7a1f26f\n")
+  eq(v, "26.2.0"); eq(short, "26.2")
+  v, short = results.parse_version("EnergyPlus Starting\nEnergyPlus, Version 9.6.0-f420c06a69, YMD=2022.01.01 10:00")
+  eq(v, "9.6.0"); eq(short, "9.6")
+  eq(results.parse_version("energyplus: command not found"), nil)
+end)
+
+test("results: zones' heating and cooling energy in eplusout.csv", function()
+  for _, text in ipairs({ SAMPLE_CSV, (SAMPLE_CSV:gsub("\n", "\r\n")) }) do
+    local r = ok(results.parse_csv(text))
+    local sala, quarto = ok(r["1 SALA IDEAL LOADS"], "Sala"), ok(r["2 QUARTO IDEAL LOADS"], "Quarto")
+    near(sala.heating.total, 26690169280.88059, 1e-3, "annual heating")
+    near(sala.cooling.total, 936650478.6930965, 1e-3, "annual cooling")
+    near(quarto.cooling.total, 1191394226.444169, 1e-3)
+    eq(#sala.heating.monthly, 12)
+    near(sala.heating.monthly[1], 4367128247.794988, 1e-3, "January")
+    near(sala.heating.monthly[12], 4815365222.935537, 1e-3, "December (on the RunPeriod row)")
+    near(sala.cooling.monthly[1], 0, 0)
+    local sum = 0
+    for _, x in ipairs(sala.heating.monthly) do sum = sum + x end
+    near(sum, sala.heating.total, 1, "the months add up to the year")
+    near(sala.heating.total / results.J_PER_KWH, 7413.94, 0.01, "kWh")
+  end
+  local none, why = results.parse_csv("Date/Time,Site Outdoor Air Drybulb Temperature [C](Hourly)\n 01/01  01:00:00,-5\n")
+  eq(none, nil); ok(why:find("no ideal loads"), why)
+  eq((results.parse_csv("")), nil, "an empty file")
+end)
+
+test("results: a month without a RunPeriod column adds up to the year", function()
+  local text = "Date/Time,Z:Zone Ideal Loads Supply Air Total Heating Energy [J](Monthly) \n"
+    .. "January,3600000.0 \nFebruary,7200000.0 \n"
+  local r = ok(results.parse_csv(text))
+  near(r["Z"].heating.total, 10800000, 1e-9)
+  near(r["Z"].heating.monthly[3], 0, 0)
+  near(r["Z"].cooling.total, 0, 0, "no cooling column")
+end)
+
+test("results: zones' peak loads in the Sensible Heat Gain Summary", function()
+  local p = ok(results.parse_peaks(SAMPLE_TBL))
+  near(p["1 SALA"].heating, 4873.56, 1e-9); near(p["1 SALA"].cooling, 1374.10, 1e-9, "cooling as a positive load")
+  near(p["2 QUARTO"].heating, 4247.02, 1e-9); near(p["2 QUARTO"].cooling, 1132.94, 1e-9)
+  eq(p["1 SALA"].heating_time, "18-DEC-07:00"); eq(p["1 SALA"].cooling_time, "13-JUL-18:00")
+  eq(p["TOTAL FACILITY"], nil, "not a zone")
+  eq((results.parse_peaks("REPORT:,Zone Summary\n")), nil, "no such tables")
+end)
+
+test("results: eplusout.err of a run with a warning", function()
+  local e = results.parse_err(SAMPLE_ERR_WARNING)
+  eq(e.warnings, 1); eq(e.severe, 0); eq(e.fatal, 0)
+  ok(e.completed, "completed")
+  eq(#e.errors, 0)
+end)
+
+test("results: eplusout.err of a run that ended in a fatal error", function()
+  local e = results.parse_err(SAMPLE_ERR_FATAL:gsub("\n", "\r\n"))
+  eq(e.fatal, 1); eq(e.severe, 0)
+  ok(not e.completed, "not completed"); ok(e.terminated, "terminated")
+  eq(#e.errors, 1); eq(e.errors[1].kind, "Fatal")
+  local text = results.error_text(e)
+  ok(text:find("^Fatal: OpenWeatherFile: Unexpected End%-of%-File on EPW Weather file"), text)
+end)
+
+test("results: severe errors with their continuation lines, the first three kept", function()
+  local lines = {}
+  for i = 1, 4 do
+    lines[#lines + 1] = "   ** Severe  ** GetSurfaceData: problem " .. i
+    lines[#lines + 1] = "   **   ~~~   ** ...detail " .. i
+  end
+  lines[#lines + 1] = "   **  Fatal  ** GetSurfaceData: Errors discovered, program terminates."
+  lines[#lines + 1] = "   ************* EnergyPlus Terminated--Fatal Error Detected. 0 Warning; 4 Severe Errors; Elapsed Time=00hr 00min  0.20sec"
+  local e = results.parse_err(table.concat(lines, "\n"))
+  eq(e.severe, 4); eq(e.fatal, 1); eq(#e.errors, 3)
+  eq(e.errors[1].lines, { "GetSurfaceData: problem 1", "...detail 1" })
+  eq(results.error_text(e):sub(1, 54), "Severe: GetSurfaceData: problem 1 ...detail 1 | Severe")
+end)
+
+test("results: names as EnergyPlus writes them, and rounding", function()
+  eq(results.key("1 Sala Ideal Loads"), "1 SALA IDEAL LOADS")
+  eq(results.key("2 Área de serviço"), "2 ÁREA DE SERVIçO", "ASCII letters only")
+  eq(results.round(7413.9358), 7413.94); eq(results.round(4873.56, 1), 4873.6)
+  eq(results.round(-0.001), 0.0)
 end)
 
 function selftest.run()
