@@ -262,3 +262,16 @@ check; `info`: a v1 limitation), a `message` and the `elements` concerned
 | `interior_wall_outdoors` | info | an interior wall with no room on its other side is exported as outside |
 | `partly_covered` | info | a floor or ceiling only partly over or under rooms |
 | `settings` | warning | (`check` only) a setting the export refuses |
+
+## Validation (version 0.1.0)
+
+`tools/validate.ps1` with EnergyPlus 26.2.0 and the Golden, Colorado TMY3
+weather file: `examples/casa_simples.ccad`, `examples/showcase.ccad` (arc
+wall, five rooms), the fixture `crates/cc_ifc/tests/fixtures/phases.ccad`
+(the only fixture with rooms; a demolished room overlaps the new one), copies
+of the fixtures `features`, `spline_walls`, `structure` and `mep` with rooms
+added in every enclosed region, a 60-room two-storey grid and the synthetic
+`tests/models/two_storey.lua` all run with 0 severe and 0 fatal errors and no
+geometry warnings, and every zone's floor area is within 0.03 % of its
+room's. The only EnergyPlus warning seen is the weather file's location
+replacing a different `Site:Location`.
