@@ -1,0 +1,25 @@
+# Exports and EnergyPlus runs (tools/validate.ps1 writes them outside the
+# plugin's folder by default; these catch runs made here).
+*.idf
+*.epw
+eplusout.*
+eplustbl.*
+eplusssz.*
+epluszsz.*
+eplusmtr.*
+sqlite.err
+*.audit
+*.bnd
+*.eio
+*.end
+*.err
+*.eso
+*.mdd
+*.mtd
+*.rdd
+*.rvaudit
+*.shd
+/out/
+/runs/
+# Projects built by the test model scripts.
+/tests/models/*.ccad
