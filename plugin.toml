@@ -1,29 +1,52 @@
 # The manifest: see ConstructCraft's docs/automation.md, "Plugins".
 id = "energyplus"
 name = "%name%"
-version = "0.1.0"
+version = "0.2.0"
 api = 2
 description = "%description%"
 authors = ["Francis Rebouças"]
 license = "GPL-3.0-or-later"
 main = "main.lua"
-permissions = []
+permissions = ["tools"]
+
+[[tools]]
+id = "energyplus"
+name = "EnergyPlus"
+executables = ["energyplus.exe", "energyplus"]
+homepage = "https://energyplus.net"
+version_args = ["--version"]
 
 [[exporters]]
 command = "export_idf"
 label = "%export.idf%"
 
 [[buttons]]
-command = "export_idf"
-label = "%button.export_idf%"
-icon = "icons/energyplus.svg"
+command = "simulate"
+label = "%button.simulate%"
+icon = "icons/simulate.svg"
 panel = "%panel%"
+size = "large"
+
+[[buttons]]
+command = "results"
+label = "%button.results%"
+icon = "icons/results.svg"
+panel = "%panel%"
+size = "small"
 
 [[buttons]]
 command = "check"
 label = "%button.check%"
+icon = "icons/check.svg"
+panel = "%panel%"
+size = "small"
+
+[[buttons]]
+command = "export_idf"
+label = "%button.export_idf%"
 icon = "icons/energyplus.svg"
 panel = "%panel%"
+size = "small"
 
 [settings.occupancy_density]
 type = "number"

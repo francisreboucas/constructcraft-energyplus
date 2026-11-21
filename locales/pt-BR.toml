@@ -1,5 +1,5 @@
 name = "EnergyPlus"
-description = "Exporta a edificação como modelo energético do EnergyPlus (IDF): zonas térmicas a partir dos ambientes, paredes, pisos, coberturas, portas e janelas, cargas internas e aquecimento e resfriamento ideais."
+description = "Exporta a edificação como modelo energético do EnergyPlus (IDF) e a simula com o EnergyPlus: zonas térmicas a partir dos ambientes, paredes, pisos, coberturas, portas e janelas, cargas internas e aquecimento e resfriamento ideais, trazendo de volta a energia anual e mensal de aquecimento e resfriamento de cada ambiente."
 panel = "EnergyPlus"
 
 [export]
@@ -8,6 +8,8 @@ idf = "Modelo EnergyPlus (.idf)"
 [button]
 export_idf = "Exportar IDF"
 check = "Verificar"
+simulate = "Simular"
+results = "Resultados"
 
 [export_idf]
 title = "Exportar modelo EnergyPlus"
@@ -18,8 +20,8 @@ title = "Verificar para o EnergyPlus"
 description = "Lista o que uma exportação para o EnergyPlus deixaria de fora ou estimaria (ambientes sem contorno ou altura, materiais sem propriedades térmicas, portas e janelas que não cabem, falta da localização do terreno, ambientes sobrepostos…), com os elementos a corrigir."
 
 [self_test]
-title = "Autoteste do plugin EnergyPlus"
-description = "Executa os testes unitários internos do plugin, ou inspeciona o que a exportação faz do projeto (para o desenvolvimento do plugin)."
+title = "EnergyPlus: verificação de desenvolvimento (testes do plugin)"
+description = "Só para o desenvolvimento do plugin: executa os testes unitários internos do plugin, ou inspeciona o que a exportação faz do projeto. Não altera nada."
 
 [param.path]
 title = "Arquivo"
@@ -69,3 +71,23 @@ description = "O entorno da edificação, que determina o vento sobre ela."
 country = "Campo aberto"
 suburbs = "Subúrbio"
 city = "Centro urbano"
+
+[simulate]
+title = "Simular com o EnergyPlus"
+description = "Exporta a edificação, executa o programa EnergyPlus escolhido para o plugin com um arquivo climático e guarda em cada ambiente sua energia anual e mensal de aquecimento e resfriamento (kWh, kWh/m²) e suas cargas de pico. Falha, sem alterar nada, quando o EnergyPlus informa um erro fatal. Devolve os totais e uma linha por ambiente."
+
+[results]
+title = "Resultados do EnergyPlus"
+description = "Os resultados da última simulação guardados no projeto: totais e uma linha por ambiente, e se o modelo mudou desde então (desatualizados)."
+
+[clear_results]
+title = "Limpar resultados do EnergyPlus"
+description = "Remove os resultados da simulação guardados no projeto e em seus ambientes."
+
+[param.weather]
+title = "Arquivo climático"
+description = "O arquivo climático do EnergyPlus (.epw) do local."
+
+[param.report]
+title = "Relatório"
+description = "Opcional: onde salvar o relatório resumido em HTML do EnergyPlus (.htm)."

@@ -1,5 +1,5 @@
 name = "EnergyPlus"
-description = "Exports the building as an EnergyPlus energy model (IDF): thermal zones from the rooms, walls, floors, roofs, doors and windows, loads and ideal heating and cooling."
+description = "Exports the building as an EnergyPlus energy model (IDF) and simulates it with EnergyPlus: thermal zones from the rooms, walls, floors, roofs, doors and windows, loads and ideal heating and cooling, with each room's annual and monthly heating and cooling energy brought back."
 panel = "EnergyPlus"
 
 [export]
@@ -8,6 +8,8 @@ idf = "EnergyPlus model (.idf)"
 [button]
 export_idf = "Export IDF"
 check = "Check"
+simulate = "Simulate"
+results = "Results"
 
 [export_idf]
 title = "Export EnergyPlus model"
@@ -18,8 +20,8 @@ title = "Check for EnergyPlus"
 description = "Lists what an EnergyPlus export would leave out or guess (rooms without a boundary or height, materials without thermal properties, doors and windows that do not fit, a missing site location, overlapping rooms…), with the elements to fix."
 
 [self_test]
-title = "EnergyPlus plugin self-test"
-description = "Runs the plugin's internal unit tests, or inspects what the export makes of the project (for plugin development)."
+title = "EnergyPlus: developer check (plugin tests)"
+description = "For plugin development only: runs the plugin's internal unit tests, or inspects what the export makes of the project. It changes nothing."
 
 [param.path]
 title = "File"
@@ -69,3 +71,23 @@ description = "The surroundings, which shape the wind on the building."
 country = "Open country"
 suburbs = "Suburbs"
 city = "City center"
+
+[simulate]
+title = "Simulate with EnergyPlus"
+description = "Exports the building, runs the EnergyPlus program chosen for the plugin with a weather file, and keeps each room's annual and monthly heating and cooling energy (kWh, kWh/m²) and peak loads on the room. Fails, changing nothing, when EnergyPlus reports a fatal error. Returns the totals and a row per room."
+
+[results]
+title = "EnergyPlus results"
+description = "The results of the last simulation kept in the project: totals and a row per room, and whether the model changed since (stale)."
+
+[clear_results]
+title = "Clear EnergyPlus results"
+description = "Removes the simulation results kept in the project and on its rooms."
+
+[param.weather]
+title = "Weather file"
+description = "The EnergyPlus weather file (.epw) of the site."
+
+[param.report]
+title = "Report"
+description = "Optional: where to save EnergyPlus's HTML summary report (.htm)."
