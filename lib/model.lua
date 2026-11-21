@@ -120,12 +120,14 @@ function model.read()
     end
   end
 
+  local sizes = {}
   for _, kind in ipairs({ "window", "door" }) do
     for _, e in ipairs(elements(kind)) do
       if standing(e) then
         local p = e.params
         local ty = type_of(e.type.id)
-        local w, h, why = opening_size(ty)
+        if not sizes[ty.id] then sizes[ty.id] = { opening_size(ty) } end
+        local w, h, why = sizes[ty.id][1], sizes[ty.id][2], sizes[ty.id][3]
         m.openings[#m.openings + 1] = {
           id = e.id, kind = kind, host = val(p.host), offset = val(p.offset),
           sill = val(p.sill_height) or 0, type_name = ty.name, width = w, height = h, size_error = why,
