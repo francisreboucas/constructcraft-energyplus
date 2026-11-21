@@ -3,11 +3,13 @@
 How `energyplus__export_idf` turns a ConstructCraft project into an
 EnergyPlus 26.2 model, what it reads, and where version 0.1 approximates.
 `energyplus__check` runs the same export without writing and returns its
-warnings.
+warnings. `energyplus__simulate` runs the same export through EnergyPlus and
+reads its outputs back ([Simulation results](#simulation-results)).
 
 Code: `lib/model.lua` reads the session into plain tables,
 `lib/building.lua` makes the EnergyPlus objects from them, `lib/geom.lua`
-holds the geometry and `lib/idf.lua` writes the file.
+holds the geometry, `lib/idf.lua` writes the file and `lib/results.lua`
+reads EnergyPlus's outputs.
 
 ## What the model gives (investigated on `examples/casa_simples.ccad`, `examples/showcase.ccad` and the IFC test fixtures)
 
@@ -222,6 +224,87 @@ Total Cooling Energy* for every zone, at `RunPeriod` and `Monthly` frequency;
 `eplustbl.htm`); `Output:Diagnostics` `DisplayExtraWarnings` (the details of
 each warning in `eplusout.err`).
 
+## Simulation results
+
+`energyplus__simulate` builds the same objects as the export and runs the
+program the user chose for the `energyplus` tool (`[[tools]]` in
+`plugin.toml`; the `tools` permission) twice with `ccad.process.run`, each
+time in a new temporary folder:
+
+1. `energyplus --version`: the version, from `Version <major>.<minor>.<patch>`
+   in its output. When its major.minor is not the model's (26.2), the
+   `Version` object takes the program's major.minor (EnergyPlus only warns
+   about a different version, but objects may have changed); a version other
+   than the tested 26.2 adds a note to the result. A failure here (no
+   `tools` permission, no program chosen, a program that cannot start) fails
+   the command with how to choose the program.
+2. `energyplus -w in.epw -r in.idf`, with the IDF written as `in.idf` and the
+   weather file copied as `in.epw`, reading back `eplusout.err`,
+   `eplusout.csv`, `eplustbl.csv` and `eplustbl.htm` (timeout one hour).
+
+**Why `-r` and `eplusout.csv`.** `-r` runs ReadVarsESO after the simulation;
+EnergyPlus finds it in the `PostProcess` folder next to `energyplus.exe`, not
+in the working folder, so it works from the temporary run folder (checked
+with the portable 26.2.0 archive: `eplusout.csv` is written; ReadVarsESO's
+"Requested ESO file=eplusout.mtr does not exist" in the output is about the
+meters file, which this model does not ask for, and is harmless). The CSV
+holds exactly the model's `Output:Variable` objects, so no output is added
+for the simulation and the exported IDF stays the one that runs.
+EnergyPlus's own CSV writer (`OutputControl:Files`) and reading
+`eplusout.eso` were not needed.
+
+**Errors** (`eplusout.err`). Lines `** Warning **`, `** Severe  **` and
+`**  Fatal  **` are counted; the final line (`EnergyPlus Completed
+Successfully-- N Warning; M Severe Errors`, or `EnergyPlus Terminated--…`)
+gives the counts when it has more (messages EnergyPlus only summarizes). A
+fatal error or a non-zero exit code fails the command with the first three
+severe or fatal messages and their `~~~` continuation lines, so nothing is
+stored (the command's one undo step is rolled back and the report is not
+written). No `eplusout.err` (EnergyPlus did not start) fails with the end of
+its output. Severe errors without a fatal one do not fail the command: their
+count is stored (`severe`).
+
+**Energy** (`eplusout.csv`). Each column header is
+`<KEY>:<variable> [J](<frequency>)`; the columns of *Zone Ideal Loads Supply
+Air Total Heating Energy* and *… Cooling Energy* at `RunPeriod` and
+`Monthly` are read. A zone's key is its ideal loads system's name,
+`<zone> Ideal Loads`, in upper case: EnergyPlus upper-cases ASCII letters
+only (`2 Área de serviço` becomes `2 ÁREA DE SERVIçO`), and the plugin does
+the same to match. The year is the `RunPeriod` value (ReadVarsESO writes it
+on the last month's row); the months are the rows named `January` …
+`December`. J → kWh: ÷ 3.6 × 10⁶. Heating and cooling are the energy the
+ideal loads system supplies to the zone (total: cooling includes the latent
+part removed at the system's 0.7 sensible heat ratio).
+
+**Peaks** (`eplustbl.csv`). The model has no sizing periods, so the HVAC
+Sizing Summary is empty (and the Zone Component Load Summary, which needs
+them too, is not written); the peaks come from the **Sensible Heat Gain Summary** (part of `AllSummary`,
+always written): the column *HVAC Zone Eq & Other Sensible Air Heating [W]*
+of the table *Peak Heating Sensible Heat Gain Components*, and *… Cooling
+[W]* of *Peak Cooling Sensible Heat Gain Components* (negative there, stored
+positive), the row of each zone (upper case). They are sensible loads at the
+zone time step, each zone at its own peak time. A missing table leaves the
+peaks out with a note.
+
+**What is kept** (`ccad.data`, in the project file): on each zone's room,
+`zone`, `area_m2` (the zone's floor area), `heating_kwh`, `cooling_kwh`,
+`heating_kwh_m2`, `cooling_kwh_m2`, `monthly.heating` and `monthly.cooling`
+(12 values, kWh), `peak_heating_w`, `peak_cooling_w`; on the project,
+`weather` (the file's name), `energyplus` (the version), `warnings`,
+`severe`, `rooms`, `total_heating_kwh`, `total_cooling_kwh`, `area_m2` and
+`stale = false`. kWh and m² are rounded to 0.01, W to 0.1; the totals are
+the sums of the rooms' rounded values. Results on rooms that are no longer
+zones are removed. With `report`, `eplustbl.htm` is written to that file
+when the command succeeds.
+
+**Staleness.** A `model_changed` handler sets `stale = true` on the
+project's results when a command changed elements (added, modified or
+removed) or something else (`other`: types, levels, settings, other plugins'
+data…), unless the command is one of this plugin's (`energyplus__…`) or
+`undo`/`redo` (undo brings the plugin's data back with the model). Its write
+joins that command's undo step. `energyplus__results` returns the stored
+results with the flag; `energyplus__clear_results` removes them all.
+
 ## Version 1 approximations
 
 - Floors and ceilings between storeys are **adiabatic** (no heat flows between
@@ -275,3 +358,17 @@ added in every enclosed region, a 60-room two-storey grid and the synthetic
 geometry warnings, and every zone's floor area is within 0.03 % of its
 room's. The only EnergyPlus warning seen is the weather file's location
 replacing a different `Site:Location`.
+
+## Validation (version 0.2.0)
+
+`energyplus__simulate` with EnergyPlus 26.2.0 (portable archive) and the
+Golden, Colorado TMY3 weather file on `examples/casa_simples.ccad` (2 zones,
+50.89 m², 4 windows, 1 door; no site location): 0 warnings, 0 severe errors,
+in about 4 s. Heating 13 635 kWh/year (268 kWh/m²), cooling 591 kWh/year
+(11.6 kWh/m²); peaks 4.9 and 4.2 kW heating, 1.4 and 1.1 kW cooling. The
+annual heating equals the Sensible Heat Gain Summary's *HVAC Zone Eq & Other
+Sensible Air Heating* (7 413.9 and 6 220.9 kWh). The magnitude fits an
+uninsulated single-storey house (masonry walls, concrete roof, single
+glazing, 0.5 air changes per hour, 20 °C day and night) in a cold, dry and
+sunny climate; cooling stays small with Golden's cool nights and a 25 °C
+setpoint.

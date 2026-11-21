@@ -4,8 +4,8 @@
 
 Um plugin do [ConstructCraft](https://github.com/francisreboucas/constructcraft)
 (API de plugins 2) que exporta a edificação como modelo energético do
-[EnergyPlus](https://energyplus.net) 26.2 (IDF), pronto para simular com um
-arquivo climático:
+[EnergyPlus](https://energyplus.net) 26.2 (IDF), simula-o com o EnergyPlus e
+traz de volta para cada ambiente seu aquecimento e resfriamento:
 
 - uma **zona térmica por ambiente**, com suas paredes, piso e forro ou
   cobertura, a partir do contorno e da altura dos ambientes;
@@ -17,7 +17,32 @@ arquivo climático:
 - **pessoas, iluminação, equipamentos e infiltração**, termostato de
   aquecimento e resfriamento e um sistema de cargas ideais por zona;
 - saídas anuais de aquecimento e resfriamento (mensais e do ano) e as tabelas
-  de resumo em CSV e HTML.
+  de resumo em CSV e HTML;
+- **Simular** executa o EnergyPlus sobre o modelo com um arquivo climático e
+  guarda no projeto a energia anual e mensal de aquecimento e resfriamento e
+  as cargas de pico de cada ambiente.
+
+## Requisitos
+
+- ConstructCraft com a API de plugins 2.
+- Para simular: o [EnergyPlus](https://energyplus.net) instalado (testado com
+  a 26.2; o instalador ou o arquivo portátil). Exportar o IDF não precisa
+  dele.
+- O plugin pede a permissão **tools** (executar programas externos):
+  marque *Permitir que execute programas externos* em *Gerenciar →
+  Plugins*. Depois escolha o programa em *Gerenciar → Plugins → EnergyPlus →
+  Programas externos* (*Procurar…* até o `energyplus.exe` na pasta do
+  EnergyPlus, ou *Usar …* quando ele está no `PATH`). Na linha de comando,
+  informe-o para uma execução ou guarde-o:
+
+```sh
+ccad --plugins <pasta de plugins> --tool energyplus.energyplus=<pasta do EnergyPlus>/energyplus.exe run energyplus__simulate weather=<arquivo.epw>
+ccad plugins tools <pasta de plugins> energyplus energyplus=<pasta do EnergyPlus>/energyplus.exe --test
+```
+
+Arquivos climáticos: a pasta `WeatherData` do EnergyPlus traz alguns;
+[climate.onebuilding.org](https://climate.onebuilding.org) tem arquivos de
+quase todo o mundo, inclusive do Brasil.
 
 ## Comandos
 
@@ -25,12 +50,41 @@ arquivo climático:
 |---|---|
 | `energyplus__export_idf path=<arquivo.idf>` | Grava o modelo. No aplicativo: *Modelo EnergyPlus (.idf)* no grupo *Exportar* da guia *Arquivo*, ou o botão *Exportar IDF*. Devolve o número de zonas, superfícies, janelas e portas, e os avisos. |
 | `energyplus__check` | Lista o que a exportação deixaria de fora ou estimaria, com os elementos a corrigir: ambientes sem contorno ou altura, ambientes sobrepostos, materiais sem propriedades térmicas, portas e janelas que não cabem, falta da localização do terreno… |
+| `energyplus__simulate weather=<arquivo.epw> [report=<arquivo.htm>]` | Exporta o modelo, executa o EnergyPlus com o arquivo climático (numa pasta temporária) e guarda os resultados nos ambientes e no projeto; com `report`, salva ali o relatório resumido em HTML do EnergyPlus. Devolve os totais, uma linha por ambiente (nome, área, kWh e kWh/m² de aquecimento e resfriamento, cargas de pico) e o número de avisos do EnergyPlus. Quando o EnergyPlus falha (um erro fatal, ou ele termina com erro) o comando falha com as primeiras mensagens de erro do EnergyPlus e não altera nada. O botão *Simular*. |
+| `energyplus__results` | Os resultados guardados: totais, uma linha por ambiente e `stale` (desatualizados) quando o modelo mudou depois da simulação. O botão *Resultados*. |
+| `energyplus__clear_results` | Remove os resultados guardados. |
 
 ```sh
 ccad --plugins . -p casa.ccad run energyplus__check
 ccad --plugins . -p casa.ccad run energyplus__export_idf path=casa.idf
 energyplus -w BRA_SP_Sao.Paulo.epw -d saida -r casa.idf
+ccad --plugins . --tool energyplus.energyplus=<caminho>/energyplus.exe -p casa.ccad --save \
+  run energyplus__simulate weather=BRA_SP_Sao.Paulo.epw report=casa.htm
+ccad --plugins . -p casa.ccad run energyplus__results
 ```
+
+### O que fica guardado
+
+Simular guarda, no projeto (os dados do plugin `energyplus`, salvos no
+arquivo `.ccad`), em cada ambiente que virou zona:
+
+| Campo | |
+|---|---|
+| `zone` | o nome da zona (`<número> <nome>`) |
+| `area_m2` | a área de piso da zona |
+| `heating_kwh`, `cooling_kwh` | a energia de aquecimento e resfriamento do ano do seu sistema de cargas ideais |
+| `heating_kwh_m2`, `cooling_kwh_m2` | o mesmo por m² de piso |
+| `monthly.heating`, `monthly.cooling` | 12 valores cada, kWh, a partir de janeiro |
+| `peak_heating_w`, `peak_cooling_w` | a maior carga sensível de aquecimento e de resfriamento do ano, W |
+
+e no projeto: `weather` (o nome do arquivo), `energyplus` (a versão
+executada), `warnings` e `severe` (os números de mensagens do EnergyPlus),
+`rooms`, `total_heating_kwh`, `total_cooling_kwh`, `area_m2` e `stale`.
+Ambientes que deixaram de ser zonas perdem seus resultados na simulação
+seguinte. Uma alteração do modelo depois da simulação (por qualquer coisa que
+não os comandos deste plugin) marca os resultados como `stale`. Os
+resultados fazem parte do histórico de desfazer do projeto: desfazer
+*Simular* os remove.
 
 Defina a localização do terreno do projeto (*Gerenciar → Projeto → Localização
 do terreno*, ou `site_set`) para que a edificação fique orientada
@@ -52,7 +106,7 @@ corretamente; sem ela, o EnergyPlus usa a localização do arquivo climático.
 ccad plugins settings <pasta de plugins> energyplus heating_setpoint=18 window_u=2.8
 ```
 
-## Limitações (versão 0.1)
+## Limitações (versão 0.2)
 
 - Pisos e forros entre pavimentos são adiabáticos; um piso ou forro só em
   parte sobre ou sob ambientes é tratado inteiro como um ou outro.
@@ -61,20 +115,41 @@ ccad plugins settings <pasta de plugins> energyplus heating_setpoint=18 window_u
 - Portas envidraçadas são exportadas como portas opacas; caixilhos,
   sombreamentos e áticos não são modelados; o solo fica a 18 °C constantes.
 - Paredes entre ambientes de níveis diferentes não são pareadas.
+- Os resultados da simulação são os de sistemas de **cargas ideais** (a
+  energia de que as zonas precisam, não o consumo de um sistema real) com as
+  cargas internas, horários e temperaturas do plugin; o resfriamento inclui a
+  parcela latente; as cargas de pico são só sensíveis, e o pico de cada
+  ambiente é o seu (não coincidente).
+- Só o EnergyPlus 26.2 foi testado. Com outra versão, a `Version` do modelo
+  passa a ser a do programa e uma nota é devolvida: objetos que mudaram entre
+  versões podem falhar.
+- Enquanto o EnergyPlus executa, o projeto não pode ser editado (no
+  aplicativo, uma janela com *Cancelar*); a execução é interrompida depois de
+  uma hora.
+- Os resultados não aparecem em tabelas nem em etiquetas: leia-os com
+  *Resultados* ou `plugin_data_get`.
 
 [docs/mapping.md](docs/mapping.md) (em inglês) descreve o mapeamento por
 completo: o que é lido, as regras de geometria, os valores padrão dos
-materiais, os avisos e as aproximações.
+materiais, os avisos, as aproximações e como as saídas da simulação são
+lidas.
 
 ## Desenvolvimento
 
 - `main.lua` registra os comandos; `lib/` guarda os módulos: `model.lua` lê o
   projeto, `building.lua` monta os objetos do EnergyPlus, `geom.lua` a
-  geometria, `idf.lua` grava o arquivo, `materials.lua` e `expr.lua`.
-- `ccad plugins test .` executa `tests/*_test.lua`; os testes unitários dos
-  módulos puros ficam em `lib/selftest.lua` e rodam pelo comando
-  `energyplus__self_test` (os scripts de teste não carregam os módulos do
-  plugin).
+  geometria, `idf.lua` grava o arquivo, `results.lua` lê as saídas do
+  EnergyPlus, `materials.lua` e `expr.lua`.
+- `ccad plugins test . --tool energyplus.energyplus=<caminho>/energyplus.exe`
+  executa `tests/*_test.lua`. Sem `--tool`, os testes de simulação passam sem
+  simular, e um deles confere que `simulate` explica como escolher o
+  programa. `tests/simulate_test.lua` indica o arquivo climático de Golden que
+  usa (`GOLDEN`) e grava um arquivo que não é climático
+  (`energyplus-test-not-weather.epw`) na pasta em que o `ccad` executa.
+- Os testes unitários dos módulos puros ficam em `lib/selftest.lua` e rodam
+  pelo comando de desenvolvimento `energyplus__self_test` (os scripts de
+  teste não carregam os módulos do plugin); ele não tem botão e não altera
+  nada.
 - `tools/validate.ps1` exporta projetos, simula-os no EnergyPlus e confere os
   resultados (nenhum erro grave ou fatal, áreas das zonas a até 2 % das dos
   ambientes); `tests/models/two_storey.lua` monta uma casa de teste de dois
