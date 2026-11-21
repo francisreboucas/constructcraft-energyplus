@@ -1,0 +1,71 @@
+name = "EnergyPlus"
+description = "Exporta a edificação como modelo energético do EnergyPlus (IDF): zonas térmicas a partir dos ambientes, paredes, pisos, coberturas, portas e janelas, cargas internas e aquecimento e resfriamento ideais."
+panel = "EnergyPlus"
+
+[export]
+idf = "Modelo EnergyPlus (.idf)"
+
+[button]
+export_idf = "Exportar IDF"
+check = "Verificar"
+
+[export_idf]
+title = "Exportar modelo EnergyPlus"
+description = "Grava um modelo do EnergyPlus 26.2 (IDF) da edificação: uma zona térmica por ambiente, suas paredes, piso, forro ou cobertura, portas e janelas, pessoas, iluminação, equipamentos, infiltração e aquecimento e resfriamento ideais. Devolve as contagens e os avisos."
+
+[check]
+title = "Verificar para o EnergyPlus"
+description = "Lista o que uma exportação para o EnergyPlus deixaria de fora ou estimaria (ambientes sem contorno ou altura, materiais sem propriedades térmicas, portas e janelas que não cabem, falta da localização do terreno, ambientes sobrepostos…), com os elementos a corrigir."
+
+[self_test]
+title = "Autoteste do plugin EnergyPlus"
+description = "Executa os testes unitários internos do plugin, ou inspeciona o que a exportação faz do projeto (para o desenvolvimento do plugin)."
+
+[param.path]
+title = "Arquivo"
+description = "O arquivo IDF a gravar."
+
+[param.inspect]
+title = "Inspecionar o projeto"
+description = "Em vez dos testes unitários, devolve o que a exportação faz do projeto aberto: zonas, superfícies e suas condições de contorno, portas e janelas."
+
+[settings.occupancy_density]
+title = "Área por pessoa (m²)"
+description = "Ocupação de cada zona, em metros quadrados de piso por pessoa."
+
+[settings.lighting_power]
+title = "Potência de iluminação (W/m²)"
+description = "Iluminação instalada por metro quadrado de piso."
+
+[settings.equipment_power]
+title = "Potência de equipamentos (W/m²)"
+description = "Equipamentos elétricos por metro quadrado de piso."
+
+[settings.infiltration_ach]
+title = "Infiltração (trocas de ar por hora)"
+description = "Ar externo que entra em cada zona, em trocas de ar por hora."
+
+[settings.heating_setpoint]
+title = "Temperatura de aquecimento (°C)"
+description = "As zonas são aquecidas abaixo desta temperatura."
+
+[settings.cooling_setpoint]
+title = "Temperatura de resfriamento (°C)"
+description = "As zonas são resfriadas acima desta temperatura."
+
+[settings.window_u]
+title = "Transmitância das janelas (W/m²K)"
+description = "Transmitância térmica do vidro das janelas (5,8: vidro simples incolor)."
+
+[settings.window_shgc]
+title = "Fator solar das janelas"
+description = "Fração do calor do sol que as janelas deixam entrar (0,82: vidro simples incolor)."
+
+[settings.terrain]
+title = "Entorno"
+description = "O entorno da edificação, que determina o vento sobre ela."
+
+[terrain]
+country = "Campo aberto"
+suburbs = "Subúrbio"
+city = "Centro urbano"

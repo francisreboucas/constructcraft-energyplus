@@ -1,0 +1,98 @@
+# The manifest: see ConstructCraft's docs/automation.md, "Plugins".
+id = "energyplus"
+name = "%name%"
+version = "0.1.0"
+api = 2
+description = "%description%"
+authors = ["Francis Rebouças"]
+license = "GPL-3.0-or-later"
+main = "main.lua"
+permissions = []
+
+[[exporters]]
+command = "export_idf"
+label = "%export.idf%"
+
+[[buttons]]
+command = "export_idf"
+label = "%button.export_idf%"
+icon = "icons/energyplus.svg"
+panel = "%panel%"
+
+[[buttons]]
+command = "check"
+label = "%button.check%"
+icon = "icons/energyplus.svg"
+panel = "%panel%"
+
+[settings.occupancy_density]
+type = "number"
+default = 25.0
+minimum = 1.0
+maximum = 1000.0
+title = "%settings.occupancy_density.title%"
+description = "%settings.occupancy_density.description%"
+
+[settings.lighting_power]
+type = "number"
+default = 5.0
+minimum = 0.0
+maximum = 100.0
+title = "%settings.lighting_power.title%"
+description = "%settings.lighting_power.description%"
+
+[settings.equipment_power]
+type = "number"
+default = 4.0
+minimum = 0.0
+maximum = 200.0
+title = "%settings.equipment_power.title%"
+description = "%settings.equipment_power.description%"
+
+[settings.infiltration_ach]
+type = "number"
+default = 0.5
+minimum = 0.0
+maximum = 20.0
+title = "%settings.infiltration_ach.title%"
+description = "%settings.infiltration_ach.description%"
+
+[settings.heating_setpoint]
+type = "number"
+default = 20.0
+minimum = 5.0
+maximum = 30.0
+title = "%settings.heating_setpoint.title%"
+description = "%settings.heating_setpoint.description%"
+
+[settings.cooling_setpoint]
+type = "number"
+default = 25.0
+minimum = 15.0
+maximum = 40.0
+title = "%settings.cooling_setpoint.title%"
+description = "%settings.cooling_setpoint.description%"
+
+[settings.window_u]
+type = "number"
+default = 5.8
+minimum = 0.1
+maximum = 7.0
+title = "%settings.window_u.title%"
+description = "%settings.window_u.description%"
+
+[settings.window_shgc]
+type = "number"
+default = 0.82
+minimum = 0.01
+maximum = 0.99
+title = "%settings.window_shgc.title%"
+description = "%settings.window_shgc.description%"
+
+[settings.terrain]
+type = "string"
+default = "Suburbs"
+enum = ["Country", "Suburbs", "City"]
+enum_labels = ["%terrain.country%", "%terrain.suburbs%", "%terrain.city%"]
+title = "%settings.terrain.title%"
+description = "%settings.terrain.description%"

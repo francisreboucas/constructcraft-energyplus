@@ -1,0 +1,71 @@
+name = "EnergyPlus"
+description = "Exports the building as an EnergyPlus energy model (IDF): thermal zones from the rooms, walls, floors, roofs, doors and windows, loads and ideal heating and cooling."
+panel = "EnergyPlus"
+
+[export]
+idf = "EnergyPlus model (.idf)"
+
+[button]
+export_idf = "Export IDF"
+check = "Check"
+
+[export_idf]
+title = "Export EnergyPlus model"
+description = "Writes an EnergyPlus 26.2 model (IDF) of the building: a thermal zone per room, its walls, floor, ceiling or roof, doors and windows, people, lighting, equipment, infiltration and ideal heating and cooling. Returns the counts and the warnings."
+
+[check]
+title = "Check for EnergyPlus"
+description = "Lists what an EnergyPlus export would leave out or guess (rooms without a boundary or height, materials without thermal properties, doors and windows that do not fit, a missing site location, overlapping rooms…), with the elements to fix."
+
+[self_test]
+title = "EnergyPlus plugin self-test"
+description = "Runs the plugin's internal unit tests, or inspects what the export makes of the project (for plugin development)."
+
+[param.path]
+title = "File"
+description = "The IDF file to write."
+
+[param.inspect]
+title = "Inspect the project"
+description = "Instead of the unit tests, return what the export makes of the open project: zones, surfaces and their boundary conditions, doors and windows."
+
+[settings.occupancy_density]
+title = "Floor area per person (m²)"
+description = "Occupancy of every zone, in square meters of floor per person."
+
+[settings.lighting_power]
+title = "Lighting power (W/m²)"
+description = "Installed lighting per square meter of floor."
+
+[settings.equipment_power]
+title = "Equipment power (W/m²)"
+description = "Electric equipment per square meter of floor."
+
+[settings.infiltration_ach]
+title = "Infiltration (air changes per hour)"
+description = "Outdoor air leaking into every zone, in air changes per hour."
+
+[settings.heating_setpoint]
+title = "Heating setpoint (°C)"
+description = "Zones are heated below this temperature."
+
+[settings.cooling_setpoint]
+title = "Cooling setpoint (°C)"
+description = "Zones are cooled above this temperature."
+
+[settings.window_u]
+title = "Window U-factor (W/m²K)"
+description = "Heat transfer coefficient of the windows' glazing (5.8: single clear glass)."
+
+[settings.window_shgc]
+title = "Window solar heat gain coefficient"
+description = "Share of the sun's heat the windows let in (0.82: single clear glass)."
+
+[settings.terrain]
+title = "Terrain"
+description = "The surroundings, which shape the wind on the building."
+
+[terrain]
+country = "Open country"
+suburbs = "Suburbs"
+city = "City center"
