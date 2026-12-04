@@ -9,6 +9,9 @@ local expr = require("lib.expr")
 local materials = require("lib.materials")
 local building = require("lib.building")
 local results = require("lib.results")
+local heatmap = require("lib.heatmap")
+local i18n = require("lib.i18n")
+local report = require("lib.report")
 
 local selftest = {}
 local tests = {}
@@ -603,6 +606,99 @@ test("results: names as EnergyPlus writes them, and rounding", function()
   eq(results.key("2 Área de serviço"), "2 ÁREA DE SERVIçO", "ASCII letters only")
   eq(results.round(7413.9358), 7413.94); eq(results.round(4873.56, 1), 4873.6)
   eq(results.round(-0.001), 0.0)
+end)
+
+test("heatmap: equal classes from the lowest value to the highest", function()
+  local c = heatmap.classes({ 10, 60, 35 })
+  eq(c.n, 5); eq(c.breaks, { 10, 20, 30, 40, 50, 60 }); eq(c.decimals, 0)
+  eq(heatmap.class_of(c, 10), 1); eq(heatmap.class_of(c, 19.9), 1); eq(heatmap.class_of(c, 35), 3)
+  eq(heatmap.class_of(c, 60), 5, "the highest value falls in the last class")
+  local one = heatmap.classes({ 4.2, 4.2 })
+  eq(one.n, 1); eq(heatmap.class_of(one, 4.2), 1); eq(heatmap.color_index(1, 1), 3, "one class: the middle color")
+  eq(heatmap.color_index(1, 5), 1); eq(heatmap.color_index(5, 5), 5)
+  eq(heatmap.classes({}), nil)
+  eq(heatmap.classes({ 1.5, 3 }).decimals, 1)
+end)
+
+test("heatmap: a room's value by metric, colors", function()
+  local room = { heating_kwh_m2 = 12.5, cooling_kwh_m2 = 3 }
+  eq(heatmap.value(room, "total"), 15.5); eq(heatmap.value(room, "heating"), 12.5); eq(heatmap.value(room, "cooling"), 3)
+  eq(heatmap.value({}, "total"), nil)
+  eq(heatmap.hex({ 255, 0, 16 }), "#ff0010")
+  ok(heatmap.dark(heatmap.PALETTES.total[5])); ok(not heatmap.dark(heatmap.PALETTES.total[1]))
+  for _, m in ipairs(heatmap.METRICS) do eq(#heatmap.PALETTES[m], heatmap.CLASSES, m) end
+end)
+
+test("i18n: numbers as each language writes them", function()
+  eq(i18n.number(1234567.891, 2, "en"), "1,234,567.89")
+  eq(i18n.number(1234567.891, 2, "pt-BR"), "1.234.567,89")
+  eq(i18n.number(999, 0, "pt-BR"), "999"); eq(i18n.number(1000, 0, "pt-BR"), "1.000")
+  eq(i18n.number(-0.001, 1, "en"), "0.0"); eq(i18n.number(-1500, 0, "en"), "-1,500")
+  eq(i18n.number(nil, 0, "en"), "–")
+  eq(i18n.texts("xx").title, i18n.texts("en").title, "an unknown language is English")
+end)
+
+test("i18n: every language has every text", function()
+  local function keys(t, prefix, out)
+    for k, v in pairs(t) do
+      local name = prefix .. tostring(k)
+      out[name] = true
+      if type(v) == "table" then keys(v, name .. ".", out) end
+    end
+    return out
+  end
+  local en = keys(i18n.texts("en"), "", {})
+  for _, lang in ipairs(i18n.LANGUAGES) do
+    local other = keys(i18n.texts(lang), "", {})
+    for k in pairs(en) do ok(other[k], lang .. " lacks " .. k) end
+    for k in pairs(other) do ok(en[k], "en lacks " .. k .. " of " .. lang) end
+  end
+end)
+
+test("report: axis ends and centroids", function()
+  eq({ report.nice_max(3700) }, { 5000, 1000 }); eq({ report.nice_max(0.9) }, { 1, 0.2 })
+  eq({ report.nice_max(180) }, { 200, 50 }); eq({ report.nice_max(0) }, { 1, 0.2 })
+  eq(report.centroid({ { 0, 0 }, { 4, 0 }, { 4, 2 }, { 0, 2 } }), { 2, 1 })
+  eq(report.escape('<a href="x">&</a>'), "&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;")
+end)
+
+test("report: the page holds the results, plans and findings", function()
+  local monthly = { heating = {}, cooling = {} }
+  for m = 1, 12 do monthly.heating[m] = 100 - m; monthly.cooling[m] = m end
+  local html = report.html({
+    lang = "pt-BR", project = "Casa <1>",
+    results = {
+      weather = "x.epw", energyplus = "26.2.0", warnings = 3, severe = 0, stale = true, area_m2 = 30,
+      total_heating_kwh = 1500, total_cooling_kwh = 300,
+      rooms = {
+        { room = 1, name = "1 Sala", area_m2 = 20, heating_kwh = 1000, cooling_kwh = 200, heating_kwh_m2 = 50,
+          cooling_kwh_m2 = 10, peak_heating_w = 2500, monthly = monthly },
+        { room = 2, name = "2 Quarto", area_m2 = 10, heating_kwh = 500, cooling_kwh = 100, heating_kwh_m2 = 50,
+          cooling_kwh_m2 = 10, monthly = monthly },
+      },
+    },
+    levels = { { name = "Térreo", rooms = {
+      { id = 1, label = "1 Sala", area = 20, boundary = { { 0, 0 }, { 5, 0 }, { 5, 4 }, { 0, 4 } } },
+      { id = 2, label = "2 Quarto", area = 10, boundary = { { 5, 0 }, { 7.5, 0 }, { 7.5, 4 }, { 5, 4 } } },
+    } } },
+    warnings = {
+      { code = "material_defaults", severity = "warning", message = "m", elements = { "Tijolo", "Parede #3" } },
+      { code = "unheard_of", severity = "info", message = "n", elements = {} },
+    },
+    settings = { heating_setpoint = 20, window_shgc = 0.82 },
+  })
+  ok(html:find("<!DOCTYPE html>", 1, true) == 1)
+  ok(html:find("Casa &lt;1&gt;", 1, true), "the project's name, escaped")
+  ok(html:find("1.500", 1, true), "the heating total, in Portuguese")
+  ok(html:find("desatualizado", 1, true) or html:find("mudou depois", 1, true), "the stale banner")
+  ok(html:find("<polygon", 1, true), "the plan")
+  ok(html:find("Um material não tem propriedades térmicas", 1, true), "the finding explained")
+  ok(html:find("Tijolo, Parede #3", 1, true), "its elements")
+  ok(html:find("Outro", 1, true), "an unknown finding still shows")
+  ok(html:find("0,82", 1, true), "the assumptions")
+  ok(not html:find("<script", 1, true), "no scripts")
+  local none = report.html({ lang = "en", warnings = {}, levels = {} })
+  ok(none:find("no simulation results yet", 1, true)); ok(none:find("Nothing to fix", 1, true))
 end)
 
 function selftest.run()

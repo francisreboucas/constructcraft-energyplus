@@ -1,7 +1,7 @@
 # The manifest: see ConstructCraft's docs/automation.md, "Plugins".
 id = "energyplus"
 name = "%name%"
-version = "0.2.0"
+version = "0.3.0"
 api = 2
 description = "%description%"
 authors = ["Francis Rebouças"]
@@ -26,6 +26,20 @@ label = "%button.simulate%"
 icon = "icons/simulate.svg"
 panel = "%panel%"
 size = "large"
+
+[[buttons]]
+command = "report"
+label = "%button.report%"
+icon = "icons/report.svg"
+panel = "%panel%"
+size = "large"
+
+[[buttons]]
+command = "heatmap"
+label = "%button.heatmap%"
+icon = "icons/heatmap.svg"
+panel = "%panel%"
+size = "small"
 
 [[buttons]]
 command = "results"
@@ -119,3 +133,11 @@ enum = ["Country", "Suburbs", "City"]
 enum_labels = ["%terrain.country%", "%terrain.suburbs%", "%terrain.city%"]
 title = "%settings.terrain.title%"
 description = "%settings.terrain.description%"
+
+[settings.language]
+type = "string"
+default = "en"
+enum = ["en", "pt-BR"]
+enum_labels = ["English", "Português (Brasil)"]
+title = "%settings.language.title%"
+description = "%settings.language.description%"

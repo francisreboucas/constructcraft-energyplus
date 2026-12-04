@@ -52,7 +52,10 @@ quase todo o mundo, inclusive do Brasil.
 | `energyplus__check` | Lista o que a exportação deixaria de fora ou estimaria, com os elementos a corrigir: ambientes sem contorno ou altura, ambientes sobrepostos, materiais sem propriedades térmicas, portas e janelas que não cabem, falta da localização do terreno… |
 | `energyplus__simulate weather=<arquivo.epw> [report=<arquivo.htm>]` | Exporta o modelo, executa o EnergyPlus com o arquivo climático (numa pasta temporária) e guarda os resultados nos ambientes e no projeto; com `report`, salva ali o relatório resumido em HTML do EnergyPlus. Devolve os totais, uma linha por ambiente (nome, área, kWh e kWh/m² de aquecimento e resfriamento, cargas de pico) e o número de avisos do EnergyPlus. Quando o EnergyPlus falha (um erro fatal, ou ele termina com erro) o comando falha com as primeiras mensagens de erro do EnergyPlus e não altera nada. O botão *Simular*. |
 | `energyplus__results` | Os resultados guardados: totais, uma linha por ambiente e `stale` (desatualizados) quando o modelo mudou depois da simulação. O botão *Resultados*. |
-| `energyplus__clear_results` | Remove os resultados guardados. |
+| `energyplus__report path=<arquivo.html>` | Salva um relatório dos resultados guardados como página web para abrir no navegador (veja abaixo). O botão *Relatório*. |
+| `energyplus__heatmap view=<planta> [metric=total\|heating\|cooling]` | Colore os ambientes de uma planta pelos seus kWh/m² por ano e põe uma legenda ao lado. O botão *Mapa de calor*. |
+| `energyplus__heatmap_clear [view=<vista>]` | Remove o mapa de calor de uma vista, ou de todas. |
+| `energyplus__clear_results` | Remove os resultados guardados e os mapas de calor. |
 
 ```sh
 ccad --plugins . -p casa.ccad run energyplus__check
@@ -62,6 +65,32 @@ ccad --plugins . --tool energyplus.energyplus=<caminho>/energyplus.exe -p casa.c
   run energyplus__simulate weather=BRA_SP_Sao.Paulo.epw report=casa.htm
 ccad --plugins . -p casa.ccad run energyplus__results
 ```
+
+### Vendo os resultados
+
+Para quem não lê JSON:
+
+- **Relatório** grava uma página HTML autocontida (sem scripts, nada ao
+  lado, boa para imprimir): cartões com o aquecimento e o resfriamento do
+  ano (kWh e kWh/m²), um gráfico mês a mês, a planta de cada pavimento com
+  os ambientes coloridos pelo aquecimento + resfriamento por m² (todos os
+  pavimentos na mesma escala e na mesma escala de cores), os ambientes
+  comparados em barras e numa tabela com as cargas de pico, o que o
+  *Verificar* encontrou explicado em palavras simples com o que fazer e os
+  elementos envolvidos, as premissas (as configurações usadas na simulação)
+  e como ler os números. Antes de simular, traz só o que corrigir. Uma faixa
+  avisa quando os resultados estão desatualizados.
+- **Mapa de calor** desenha, numa planta, uma região preenchida sólida sobre
+  cada ambiente com resultados (tipos de região `EnergyPlus <métrica> <n>`,
+  30 % transparentes para as paredes e as etiquetas aparecerem) e uma
+  legenda de notas de texto (tipo de texto `EnergyPlus legend`) à direita
+  dos ambientes, no tamanho da escala da vista. As cinco classes são passos
+  iguais do menor ao maior valor do projeto inteiro, então uma cor significa
+  o mesmo em todos os pavimentos e no relatório. Desenhá-lo de novo numa
+  vista o substitui; o plugin acha os seus elementos por esses tipos.
+
+Os dois escrevem no idioma da configuração *Idioma do relatório* (inglês ou
+português do Brasil): plugins não conseguem ler o idioma do aplicativo.
 
 ### O que fica guardado
 
@@ -101,12 +130,13 @@ corretamente; sem ela, o EnergyPlus usa a localização do arquivo climático.
 | Temperaturas de aquecimento e resfriamento | 20 °C e 25 °C |
 | Transmitância e fator solar das janelas | 5,8 W/m²K e 0,82 (vidro simples incolor) |
 | Entorno | Subúrbio (ou campo aberto, centro urbano) |
+| Idioma do relatório | Inglês (ou português do Brasil): o relatório e a legenda do mapa de calor |
 
 ```sh
 ccad plugins settings <pasta de plugins> energyplus heating_setpoint=18 window_u=2.8
 ```
 
-## Limitações (versão 0.2)
+## Limitações (versão 0.3)
 
 - Pisos e forros entre pavimentos são adiabáticos; um piso ou forro só em
   parte sobre ou sob ambientes é tratado inteiro como um ou outro.

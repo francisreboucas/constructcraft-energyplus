@@ -50,7 +50,10 @@ most of the world.
 | `energyplus__check` | Lists what the export would leave out or guess, with the elements to fix: rooms without a boundary or height, overlapping rooms, materials without thermal properties, doors and windows that do not fit, no site location… |
 | `energyplus__simulate weather=<file.epw> [report=<file.htm>]` | Exports the model, runs EnergyPlus with the weather file (in a temporary folder), and keeps the results on the rooms and the project; with `report`, saves EnergyPlus's HTML summary there. Returns the totals, a row per room (name, area, heating and cooling kWh and kWh/m², peak loads) and EnergyPlus's warning count. When EnergyPlus fails (a fatal error, or it exits with an error) the command fails with EnergyPlus's first error messages and changes nothing. The *Simulate* button. |
 | `energyplus__results` | The stored results: totals, a row per room, and `stale` when the model changed after the simulation. The *Results* button. |
-| `energyplus__clear_results` | Removes the stored results. |
+| `energyplus__report path=<file.html>` | Saves a report of the stored results as a web page to open in a browser (see below). The *Report* button. |
+| `energyplus__heatmap view=<floor plan> [metric=total\|heating\|cooling]` | Colors the rooms of a floor plan by their kWh/m² per year and adds a legend beside them. The *Heat Map* button. |
+| `energyplus__heatmap_clear [view=<view>]` | Removes the heat map from a view, or from every view. |
+| `energyplus__clear_results` | Removes the stored results, and the heat maps. |
 
 ```sh
 ccad --plugins . -p house.ccad run energyplus__check
@@ -60,6 +63,31 @@ ccad --plugins . --tool energyplus.energyplus=<path>/energyplus.exe -p house.cca
   run energyplus__simulate weather=USA_CO_Golden-NREL.724666_TMY3.epw report=house.htm
 ccad --plugins . -p house.ccad run energyplus__results
 ```
+
+### Seeing the results
+
+For people who do not read JSON:
+
+- **Report** writes one self-contained HTML page (no scripts, nothing beside
+  it, prints well): cards with the year's heating and cooling (kWh and
+  kWh/m²), a month-by-month chart, each level's plan with its rooms colored
+  by their heating + cooling per m² (all levels at the same scale and on the
+  same color scale), the rooms compared in bars and a table with the peak
+  loads, the findings of *Check* explained in plain words with what to do
+  and the elements concerned, the assumptions (the settings the simulation
+  used) and how to read the numbers. Before a simulation it holds only the
+  findings. A banner says when the results are stale.
+- **Heat Map** draws, in a floor plan, a solid filled region over each
+  room that has results (filled region types `EnergyPlus <metric> <n>`, 30 %
+  transparent so the walls and room tags show) and a legend of text notes
+  (text type `EnergyPlus legend`) to the right of the rooms, sized for the
+  view's scale. The five classes are equal steps from the lowest to the
+  highest value of the whole project, so a color means the same on every
+  level and in the report. Drawing it again in a view replaces it; the
+  plugin finds its elements by those types.
+
+Both write in the language of the *Report language* setting (English or
+Brazilian Portuguese): plugins cannot read the application's language.
 
 ### What is stored
 
@@ -98,12 +126,13 @@ the weather file.
 | Heating and cooling setpoints | 20 °C and 25 °C |
 | Window U-factor and solar heat gain coefficient | 5.8 W/m²K and 0.82 (single clear glass) |
 | Terrain | Suburbs (or open country, city center) |
+| Report language | English (or Brazilian Portuguese): the report and the heat map's legend |
 
 ```sh
 ccad plugins settings <plugins folder> energyplus heating_setpoint=18 window_u=2.8
 ```
 
-## Limitations (version 0.2)
+## Limitations (version 0.3)
 
 - Floors and ceilings between storeys are adiabatic; a floor or ceiling only
   partly over or under rooms is treated as wholly one or the other.

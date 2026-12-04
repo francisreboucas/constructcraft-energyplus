@@ -6,6 +6,8 @@ panel = "EnergyPlus"
 idf = "EnergyPlus model (.idf)"
 
 [button]
+report = "Report"
+heatmap = "Heat Map"
 export_idf = "Export IDF"
 check = "Check"
 simulate = "Simulate"
@@ -91,3 +93,39 @@ description = "The EnergyPlus weather file (.epw) of the site."
 [param.report]
 title = "Report"
 description = "Optional: where to save EnergyPlus's HTML summary report (.htm)."
+
+[report]
+title = "EnergyPlus report"
+description = "Saves a report of the simulation as a web page (HTML) to open in a browser: the year's heating and cooling, a month-by-month chart, each level's plan colored by the rooms' energy, the rooms compared, what to fix in the model and the assumptions. Before a simulation it holds only what to fix."
+
+[heatmap]
+title = "EnergyPlus heat map"
+description = "Colors the rooms of a floor plan by their simulated heating and cooling per m² (the darker, the more energy) and adds a legend beside them. Drawing it again replaces it; Clear results removes it."
+
+[heatmap_clear]
+title = "Remove EnergyPlus heat map"
+description = "Removes the heat map's colors and legend from a view, or from every view."
+
+[param.report_path]
+title = "File"
+description = "The web page (.html) to save."
+
+[param.view]
+title = "Floor plan"
+description = "The floor plan view to color: its level's rooms are colored."
+
+[param.clear_view]
+description = "The view to clear (default: every view)."
+
+[param.metric]
+title = "Show"
+description = "What the colors show, in kWh per m² of floor per year."
+
+[metric]
+total = "Heating + cooling"
+heating = "Heating"
+cooling = "Cooling"
+
+[settings.language]
+title = "Report language"
+description = "The language of the report and of the heat map's legend."

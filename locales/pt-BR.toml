@@ -6,6 +6,8 @@ panel = "EnergyPlus"
 idf = "Modelo EnergyPlus (.idf)"
 
 [button]
+report = "Relatório"
+heatmap = "Mapa de calor"
 export_idf = "Exportar IDF"
 check = "Verificar"
 simulate = "Simular"
@@ -91,3 +93,39 @@ description = "O arquivo climático do EnergyPlus (.epw) do local."
 [param.report]
 title = "Relatório"
 description = "Opcional: onde salvar o relatório resumido em HTML do EnergyPlus (.htm)."
+
+[report]
+title = "Relatório do EnergyPlus"
+description = "Salva um relatório da simulação como página web (HTML) para abrir no navegador: o aquecimento e o resfriamento do ano, um gráfico mês a mês, a planta de cada pavimento colorida pela energia dos ambientes, os ambientes comparados, o que corrigir no modelo e as premissas. Antes de simular, traz só o que corrigir."
+
+[heatmap]
+title = "Mapa de calor do EnergyPlus"
+description = "Colore os ambientes de uma planta pelo aquecimento e resfriamento simulados por m² (quanto mais escuro, mais energia) e põe uma legenda ao lado. Desenhá-lo de novo o substitui; Limpar resultados o remove."
+
+[heatmap_clear]
+title = "Remover mapa de calor do EnergyPlus"
+description = "Remove as cores e a legenda do mapa de calor de uma vista, ou de todas."
+
+[param.report_path]
+title = "Arquivo"
+description = "A página web (.html) a salvar."
+
+[param.view]
+title = "Planta"
+description = "A planta a colorir: os ambientes do seu pavimento são coloridos."
+
+[param.clear_view]
+description = "A vista a limpar (padrão: todas as vistas)."
+
+[param.metric]
+title = "Mostrar"
+description = "O que as cores mostram, em kWh por m² de piso por ano."
+
+[metric]
+total = "Aquecimento + resfriamento"
+heating = "Aquecimento"
+cooling = "Resfriamento"
+
+[settings.language]
+title = "Idioma do relatório"
+description = "O idioma do relatório e da legenda do mapa de calor."
